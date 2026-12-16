@@ -1,5 +1,5 @@
 name: fitness_tracker
-description: App de fitness con Platform Channels
+description: App de fitness con plugins, Pigeon y Supabase
 publish_to: 'none'
 version: 1.0.0+1
 
@@ -25,12 +25,21 @@ dependencies:
   permission_handler: ^13.1.1
   sensors_plus: ^7.1.1
   flutter_tts: ^4.2.5
+  supabase_flutter: ^2.18.5
+  flutter_dotenv: ^6.0.2
+  geolocator: ^14.2.0
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
   fake_async: ^1.3.3
+  pigeon: ^30.0.5
 
 flutter:
   uses-material-design: true
+
+  # flutter_dotenv lee el .env como asset: si no se declara aquí,
+  # el archivo no se empaqueta en el APK y las variables quedan vacías.
+  assets:
+    - .env

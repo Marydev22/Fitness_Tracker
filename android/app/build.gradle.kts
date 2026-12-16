@@ -40,7 +40,10 @@ flutter {
     source = "../.."
 }
 
-// IMPORTANTE: Dependencia de biometría (va FUERA del bloque android { })
+// IMPORTANTE: Dependencias nativas (van FUERA del bloque android { })
 dependencies {
+    // BiometricPrompt, usado por la implementación Pigeon de MainActivity
     implementation("androidx.biometric:biometric:1.1.0")
+    // Pigeon genera los métodos @async de Kotlin como funciones suspend
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }

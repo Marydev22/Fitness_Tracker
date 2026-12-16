@@ -1,5 +1,7 @@
-import 'package:equatable/equatable.dart';
 import 'dart:math' as math;
+
+import 'package:equatable/equatable.dart';
+import 'package:geolocator/geolocator.dart' show Position;
 
 /// Punto de ubicación GPS
 class LocationPoint extends Equatable {
@@ -19,14 +21,15 @@ class LocationPoint extends Equatable {
     required this.timestamp,
   });
 
-  factory LocationPoint.fromMap(Map<dynamic, dynamic> map) {
+  /// Convierte la posición que entrega el plugin geolocator.
+  factory LocationPoint.fromPosition(Position position) {
     return LocationPoint(
-      latitude: (map['latitude'] as num).toDouble(),
-      longitude: (map['longitude'] as num).toDouble(),
-      altitude: (map['altitude'] as num?)?.toDouble() ?? 0,
-      speed: (map['speed'] as num?)?.toDouble() ?? 0,
-      accuracy: (map['accuracy'] as num?)?.toDouble() ?? 0,
-      timestamp: DateTime.now(),
+      latitude: position.latitude,
+      longitude: position.longitude,
+      altitude: position.altitude,
+      speed: position.speed,
+      accuracy: position.accuracy,
+      timestamp: position.timestamp,
     );
   }
 
@@ -39,7 +42,8 @@ class LocationPoint extends Equatable {
     final deltaLat = (other.latitude - latitude) * math.pi / 180;
     final deltaLon = (other.longitude - longitude) * math.pi / 180;
 
-    final a = math.sin(deltaLat / 2) * math.sin(deltaLat / 2) +
+    final a =
+        math.sin(deltaLat / 2) * math.sin(deltaLat / 2) +
         math.cos(lat1Rad) *
             math.cos(lat2Rad) *
             math.sin(deltaLon / 2) *
@@ -60,11 +64,9 @@ class Route {
   final DateTime startTime;
   DateTime? endTime;
 
-  Route({
-    List<LocationPoint>? points,
-    DateTime? startTime,
-  })  : points = points ?? [],
-        startTime = startTime ?? DateTime.now();
+  Route({List<LocationPoint>? points, DateTime? startTime})
+    : points = points ?? [],
+      startTime = startTime ?? DateTime.now();
 
   void addPoint(LocationPoint point) {
     points.add(point);

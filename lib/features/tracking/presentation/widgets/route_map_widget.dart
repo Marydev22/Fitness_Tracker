@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart' hide Route;
 
+import '../../../history/data/activity_repository.dart';
+import '../../../history/domain/entities/activity_record.dart';
+import '../../../history/presentation/pages/activity_form_page.dart';
 import '../../data/datasources/gps_datasource.dart';
 import '../../domain/entities/location_point.dart';
 
@@ -14,7 +17,7 @@ class RouteMapWidget extends StatefulWidget {
 
 class _RouteMapWidgetState extends State<RouteMapWidget> {
   final GpsDataSource _dataSource = GpsDataSourceImpl();
-  final Route _route = Route();
+  Route _route = Route();
   StreamSubscription<LocationPoint>? _subscription;
   bool _isTracking = false;
   String _statusMessage = 'Presiona Iniciar';
@@ -34,6 +37,9 @@ class _RouteMapWidgetState extends State<RouteMapWidget> {
   }
 
   Future<void> _startTracking() async {
+    // Cada recorrido empieza con una ruta nueva.
+    setState(() => _route = Route());
+
     final hasPermission = await _dataSource.requestPermissions();
 
     if (!hasPermission) {
@@ -57,7 +63,8 @@ class _RouteMapWidgetState extends State<RouteMapWidget> {
     _subscription = _dataSource.locationStream.listen(
       (point) {
         debugPrint(
-            '📍 GPS: ${point.latitude}, ${point.longitude}, acc=${point.accuracy}m');
+          '📍 GPS: ${point.latitude}, ${point.longitude}, acc=${point.accuracy}m',
+        );
 
         if (!mounted) return;
 
@@ -103,6 +110,32 @@ class _RouteMapWidgetState extends State<RouteMapWidget> {
     });
   }
 
+  /// Abre el formulario del historial prellenado con los datos de la ruta.
+  Future<void> _saveToHistory() async {
+    final minutes = _route.duration.inMinutes;
+    final saved = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ActivityFormPage(
+          repository: SupabaseActivityRepository(),
+          initial: ActivityRecord(
+            kind: _route.averageSpeed > 7
+                ? ActivityKind.running
+                : ActivityKind.walking,
+            startedAt: _route.startTime,
+            durationMinutes: minutes < 1 ? 1 : minutes,
+            distanceKm: _route.distanceKm,
+            calories: _route.estimatedCalories,
+          ),
+        ),
+      ),
+    );
+    if (saved == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Ruta guardada en el historial')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Card(
@@ -121,16 +154,19 @@ class _RouteMapWidgetState extends State<RouteMapWidget> {
                   children: [
                     const Text(
                       'Ruta GPS',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     ElevatedButton.icon(
                       onPressed: _toggleTracking,
                       icon: Icon(_isTracking ? Icons.stop : Icons.play_arrow),
                       label: Text(_isTracking ? 'Detener' : 'Iniciar'),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor:
-                            _isTracking ? Colors.red : Colors.green,
+                        backgroundColor: _isTracking
+                            ? Colors.red
+                            : Colors.green,
                         foregroundColor: Colors.white,
                       ),
                     ),
@@ -144,6 +180,15 @@ class _RouteMapWidgetState extends State<RouteMapWidget> {
                     fontSize: 12,
                   ),
                 ),
+                if (!_isTracking && _route.endTime != null)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _saveToHistory,
+                      icon: const Icon(Icons.save_alt),
+                      label: const Text('Guardar en historial'),
+                    ),
+                  ),
               ],
             ),
           ),
@@ -211,8 +256,10 @@ class _RouteMapWidgetState extends State<RouteMapWidget> {
       children: [
         Icon(icon, color: const Color(0xFF6366F1)),
         const SizedBox(height: 4),
-        Text(value,
-            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+        Text(
+          value,
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        ),
         Text(label, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
       ],
     );
@@ -297,8 +344,7 @@ class RoutePainter extends CustomPainter {
       ..strokeJoin = StrokeJoin.round;
 
     final path = Path();
-    path.moveTo(
-        toPixel(route.points.first).dx, toPixel(route.points.first).dy);
+    path.moveTo(toPixel(route.points.first).dx, toPixel(route.points.first).dy);
 
     for (int i = 1; i < route.points.length; i++) {
       final pixel = toPixel(route.points[i]);
